@@ -11,6 +11,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Zeuxisoo\Whoops\Slim\WhoopsMiddleware;
 use App\Middlewares\SetupMiddleware;
 use App\Middlewares\RequestContextMiddleware;
+use App\Middlewares\TrustedHostMiddleware;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 
 return function (App $app) {
@@ -31,7 +32,11 @@ return function (App $app) {
 
     $app->add(RequestContextMiddleware::class);
 
-    // Error middleware    
+    if ($appConfig['env'] === 'production') {
+        $app->add(new TrustedHostMiddleware($appConfig['url']));
+    }
+
+    // Error middleware
     if ($appConfig['env'] === 'development') {
         $app->add(new WhoopsMiddleware([
             'enable' => true,
@@ -64,7 +69,7 @@ return function (App $app) {
             }
         );
 
-        // Specific handler for missing tableHa
+        // Specific handler for missing table
         $errorMiddleware->setErrorHandler(
             TableNotFoundException::class,
             function (Request $request, \Throwable $exception, bool $displayErrorDetails) use ($app): Response {

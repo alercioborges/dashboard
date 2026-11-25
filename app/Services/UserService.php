@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Interfaces\UserRepositoryInterface;
 use App\Interfaces\RememberMeRepositoryInterface;
+
 use App\Services\PaginationService;
+use App\Interfaces\AuthVersionStoreInterface;;
 
 /**
  * User Service
@@ -17,12 +19,14 @@ class UserService
     private UserRepositoryInterface $userRepository;
     private RememberMeRepositoryInterface $rememberMeRepository;
     private PaginationService $pagination;
+    private AuthVersionStoreInterface $authVersions;
 
-    public function __construct(UserRepositoryInterface $userRepository, PaginationService $pagination, RememberMeRepositoryInterface $rememberMeRepository)
+    public function __construct(UserRepositoryInterface $userRepository, PaginationService $pagination, RememberMeRepositoryInterface $rememberMeRepository, AuthVersionStoreInterface $authVersions)
     {
         $this->userRepository = $userRepository;
         $this->rememberMeRepository = $rememberMeRepository;
         $this->pagination = $pagination;
+        $this->$authVersions = $authVersions;
     }
 
     /**
@@ -68,6 +72,7 @@ class UserService
 
         if ($deleted) {
             $this->rememberMeRepository->deleteByUserId($id);
+            $this->authVersions->bump("revoke_user_{$id}");
         }
 
         return $deleted;
@@ -80,17 +85,37 @@ class UserService
 
     public function changeUserRole(int $userId, string $shortname_role): bool
     {
-        return $this->userRepository->changeRole($userId, $shortname_role);
+        $result = $this->userRepository->changeRole($userId, $shortname_role);
+
+        if (result) {
+            $this->authVersions->bump("user_{$userId}");
+        }
+
+        return $result;
     }
 
     public function assignUserRole(int $userId, int $roleId): bool
     {
-        return $this->userRepository->assignRole($userId, $roleId);
+        $result = $this->userRepository->assignRole($userId, $roleId);
+
+        if ($result) {
+            $this->authVersions->bump("user_{$userId}");
+        }
+
+        return $result;
     }
 
     public function switchUsersRole(array $users, int $roleId): bool
     {
-        return $this->userRepository->switchRole($users, $roleId);
+        $result = $this->userRepository->switchRole($users, $roleId);
+
+        if ($result) {
+            foreach ($users as $userId) {
+                $this->authVersions->bump('user_' . (int) $userId);
+            }
+        }
+
+        return $result;
     }
 
     public function emailExists(string $email, int $id): ?array

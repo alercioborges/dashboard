@@ -6,6 +6,7 @@ use App\Interfaces\AuthServiceInterface;
 use App\Interfaces\PermissionRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
 use App\Interfaces\RememberMeRepositoryInterface;
+use App\Interfaces\AuthVersionStoreInterface;
 
 use App\Services\TokenService;
 use App\Services\CookieService;
@@ -25,6 +26,7 @@ class AuthService implements AuthServiceInterface
     private TokenService $tokenService;
     private CookieService $cookieService;
     private PasswordService  $passwordService;
+    private AuthVersionStoreInterface $versions;
 
     public function __construct(
         UserRepositoryInterface $userRepository,
@@ -32,7 +34,8 @@ class AuthService implements AuthServiceInterface
         PermissionRepositoryInterface $permissionRepository,
         TokenService $tokenService,
         CookieService $cookieService,
-        PasswordService $passwordService
+        PasswordService $passwordService,
+        AuthVersionStoreInterface $versions
     ) {
         $this->userRepository = $userRepository;
         $this->rememberMeRepository = $rememberMeRepository;
@@ -40,6 +43,7 @@ class AuthService implements AuthServiceInterface
         $this->tokenService = $tokenService;
         $this->cookieService = $cookieService;
         $this->passwordService = $passwordService;
+        $this->versions = $versions;
     }
 
     /**
@@ -102,7 +106,19 @@ class AuthService implements AuthServiceInterface
             ($_SESSION['user']['logged'] ?? false) === true &&
             (int)($_SESSION['user']['id'] ?? 0) > 0
         ) {
-            return true;
+            $id = (int) $_SESSION['user']['id'];
+
+            // Revogação explícita (excluído, senha redefinida): derruba na hora
+            if ($this->versions->get("revoke_user_{$id}") > (int) ($_SESSION['user']['logged_at'] ?? 0)) {
+                unset($_SESSION['user']);
+                return false;
+            }
+
+            if (!$this->sessionIsStale()) {
+                return true; // caminho comum: nenhuma consulta ao banco
+            }
+
+            return $this->refreshSessionUser($id);
         }
 
         if (!empty($_COOKIE['remember_me'])) {
@@ -110,6 +126,48 @@ class AuthService implements AuthServiceInterface
         }
 
         return false;
+    }
+
+
+    /**
+     * A sessão está desatualizada? Só lê marcadores baratos, sem SQL.
+     */
+    private function sessionIsStale(): bool
+    {
+        $u      = $_SESSION['user'];
+        $id     = (int) $u['id'];
+        $roleId = (int) ($u['role_id'] ?? 0);
+
+        if (time() - (int) ($u['checked_at'] ?? 0) > 900) {
+            return true;
+        }
+
+        return $this->versions->get("user_{$id}")     !== (int) ($u['v_user'] ?? 0)
+            || $this->versions->get("role_{$roleId}") !== (int) ($u['v_role'] ?? 0);
+    }
+
+
+    /**
+     * Só chamado quando algo mudou: confere no banco e sincroniza a sessão.
+     */
+    private function refreshSessionUser(int $id): bool
+    {
+        $user = $this->userRepository->findById($id);
+
+        if (!$user || (int) ($user['is_active'] ?? 0) !== 1) {
+            unset($_SESSION['user']);
+            return false;
+        }
+
+        $roleId = (int) $user['role_id'];
+
+        $_SESSION['user']['role_id']    = $roleId;
+        $_SESSION['user']['checked_at'] = time();
+        $_SESSION['user']['v_user']     = $this->versions->get("user_{$id}");
+        $_SESSION['user']['v_role']     = $this->versions->get("role_{$roleId}");
+        unset($_SESSION['user']['permissions']); // hasPermission() recarrega
+
+        return true;
     }
 
 
@@ -150,7 +208,11 @@ class AuthService implements AuthServiceInterface
             'firstname' => $firstname,
             'lastname'  => $lastname,
             'role_id'   => $roleId,
-            'logged'    => true
+            'logged'    => true,
+            'checked_at' => time(),
+            'logged_at'  => (int) (microtime(true) * 1_000_000),
+            'v_user'     => $this->versions->get("user_{$id}"),
+            'v_role'     => $this->versions->get("role_{$roleId}")
         ];
     }
 

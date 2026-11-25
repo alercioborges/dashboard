@@ -17,6 +17,7 @@ use App\Services\{
     UserService,
     RoleService,
     AuthService,
+    FileAuthVersionStore,
     ForgotPasswordService,
     MailerService,
     PasswordService,
@@ -32,6 +33,7 @@ use App\Interfaces\{
     RoleRepositoryInterface,
     RememberMeRepositoryInterface,
     AuthServiceInterface,
+    AuthVersionStoreInterface,
     ForgotPasswordServiceInterface,
     PermissionRepositoryInterface
 };
@@ -51,7 +53,8 @@ return [
     fn(ContainerInterface $c) => new UserService(
         $c->get(UserRepositoryInterface::class),
         $c->get(PaginationService::class),
-        $c->get(RememberMeRepositoryInterface::class)
+        $c->get(RememberMeRepositoryInterface::class),
+        $c->get(AuthVersionStoreInterface::class)
     ),
 
     RoleService::class =>
@@ -71,8 +74,12 @@ return [
         $c->get(PermissionRepositoryInterface::class),
         $c->get(TokenService::class),
         $c->get(CookieService::class),
-        $c->get(PasswordService::class)
+        $c->get(PasswordService::class),
+        $c->get(AuthVersionStoreInterface::class)
     ),
+
+    AuthVersionStoreInterface::class =>
+    fn() => new FileAuthVersionStore(__DIR__ . '/../../../storage/cache/auth'),
 
     ForgotPasswordServiceInterface::class =>
     fn(ContainerInterface $c) => new ForgotPasswordService(

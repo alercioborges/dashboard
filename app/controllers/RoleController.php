@@ -223,7 +223,7 @@ class RoleController extends Controller
 
             return redirect('/admin/roles');
         } catch (\Exception $e) {
-
+            
             return $this->twig->render(
                 $response,
                 'pages/roles-user.twig',

@@ -97,6 +97,13 @@ class RateLimiterService
         ]);
     }
 
+    public function cleaner(array $reset, string $valye ): void
+    {
+        foreach ($reset['keys'] as $key) {
+            $this->clear($key, $reset[$valye]);
+        }
+    }
+
     /**
      * Delete expired attempts 
      */

@@ -26,7 +26,7 @@ class UserService
         $this->userRepository = $userRepository;
         $this->rememberMeRepository = $rememberMeRepository;
         $this->pagination = $pagination;
-        $this->$authVersions = $authVersions;
+        $this->authVersions = $authVersions;
     }
 
     /**
@@ -87,7 +87,7 @@ class UserService
     {
         $result = $this->userRepository->changeRole($userId, $shortname_role);
 
-        if (result) {
+        if ($result) {
             $this->authVersions->bump("user_{$userId}");
         }
 

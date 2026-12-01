@@ -13,6 +13,7 @@ use App\Interfaces\AuthServiceInterface;
 
 use App\Services\AuthService;
 use App\Services\RequestContext;;
+
 use App\Services\RateLimiterService;
 
 
@@ -155,16 +156,22 @@ return [
      */
     RateLimitMiddleware::class => function (ContainerInterface $c): callable {
 
-        return function (string $action, int $maxAttempts, int $decayMinutes) use ($c): RateLimitMiddleware {
-
-            $trustedProxies = $c->get('appConfig')['trusted_proxies'] ?? [];
+        return function (
+            string $action,
+            int $maxAttempts,
+            int $decayMinutes,
+            ?int $maxPerIp = null,
+            int $emailSoftLimit = 0
+        ) use ($c): RateLimitMiddleware {
 
             return new RateLimitMiddleware(
                 $c->get(RateLimiterService::class),
                 $action,
                 $maxAttempts,
                 $decayMinutes,
-                $trustedProxies
+                $c->get('appConfig')['trusted_proxies'] ?? [],
+                $maxPerIp,
+                $emailSoftLimit
             );
         };
     },

@@ -13,4 +13,9 @@ class TokenService
 	{
 		return hash('sha256', $token);
 	}
+
+	public function suffixGenerate(): string
+	{
+		return substr(hash('sha256', microtime(true) . random_bytes(16)), 0, 16);
+	}
 }

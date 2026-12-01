@@ -25,7 +25,7 @@ class Permission extends Model implements PermissionRepositoryInterface
             ['p.slug'],
             ['m.role_id' => $roleId]
         );
-        
+
         return array_column($permissionData, 'slug');
     }
 }

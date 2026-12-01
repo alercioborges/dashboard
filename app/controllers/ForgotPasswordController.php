@@ -142,8 +142,8 @@ class ForgotPasswordController extends Controller
         $data = $this->validator->validate([
             'id'               => 'required',
             'token'            => 'required',
-            'password'         => 'required',
-            'password-confirm' => 'required'
+            'password'         => 'required:max@30:min@6',
+            'password-confirm' => 'required:max@30:min@6'
         ]);
         
         if ($data['password'] !== $data['password-confirm']) {

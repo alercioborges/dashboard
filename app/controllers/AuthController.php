@@ -77,7 +77,7 @@ class AuthController extends Controller
         try {
 
             $data = $this->validator->validate([
-                'email'     => 'required:email',
+                'email'     => 'required:email:max@85',
                 'password'  => 'required'
             ]);
 
@@ -91,11 +91,13 @@ class AuthController extends Controller
             $logged = $this->authService->authenticate($data['email'], $data['password'], $remember);
 
             if ($logged) {
-                
-                // Clears rate limit for this account
-                $ip = \App\Support\ClientIp::resolve($request);
-                $this->rateLimiter->clear("email:" . mb_strtolower($data['email']) . ":login", 'login');
-                $this->rateLimiter->clear("ip:{$ip}", 'login');
+
+                // Zera só as chaves da conta (IP+e-mail e e-mail). Nunca a chave por IP.
+                $reset = $request->getAttribute('rate_limit.reset');
+
+                if (is_array($reset)) {
+                    $this->rateLimiter->cleaner($reset, 'action');
+                } 
 
                 if (isset($_SESSION['redirect'])) {
                     $redirect = $_SESSION['redirect'];

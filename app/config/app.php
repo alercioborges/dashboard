@@ -55,8 +55,9 @@ $pathUrl = (function (): array {
 })();
 
 return [
-    'debug'   => filter_var($_ENV['APP_DEBUG'] ?? false, FILTER_VALIDATE_BOOLEAN),
-    'env'     => $_ENV['APP_MODE_ENV'] ?? 'production',
-    'baseDir' => $pathUrl['baseDir'],
-    'url'     => $pathUrl['url'],
+    'debug'           => filter_var($_ENV['APP_DEBUG'] ?? false, FILTER_VALIDATE_BOOLEAN),
+    'env'             => $_ENV['APP_MODE_ENV'] ?? 'production',
+    'baseDir'         => $pathUrl['baseDir'],
+    'url'             => $pathUrl['url'],
+    'trusted_proxies' => array_values(array_filter(array_map('trim', explode(',', (string) ($_ENV['TRUSTED_PROXIES'] ?? '')) ))),
 ];

@@ -3,16 +3,21 @@
 namespace App\Models;
 
 use App\Core\Model;
+
 use App\Services\QueryBuilderService;
+use App\Services\TokenService;
+
 use App\Interfaces\RoleRepositoryInterface;
 
 class Role extends Model implements RoleRepositoryInterface
 {
     protected string $table = 'tbl_roles';
+    private TokenService $tokeen; 
 
-    public function __construct(QueryBuilderService $queryBuilder)
+    public function __construct(QueryBuilderService $queryBuilder, TokenService $tokeen)
     {
         parent::__construct($queryBuilder);
+        $this->tokeen = $tokeen;
     }
 
     /**
@@ -199,8 +204,8 @@ class Role extends Model implements RoleRepositoryInterface
         $result = $this->queryBuilder->update(
             $this->table,
             [
-                'name'      => $role['name'] . '-(del)',
-                'shortname' => $role['shortname'] . '-(del)',
+                'name'      => $role['name'] . '_' . $this->tokeen->suffixGenerate(),
+                'shortname' => $role['shortname'] . '_' . $this->tokeen->suffixGenerate(),
                 'is_active' => 0
             ],
             [

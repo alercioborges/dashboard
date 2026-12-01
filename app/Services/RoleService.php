@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\Interfaces\RoleRepositoryInterface;
+use App\Interfaces\AuthVersionStoreInterface;
+
 use App\Services\PaginationService;
+
 
 /**
  * User Role Service
@@ -15,11 +18,13 @@ class RoleService
 {
     private RoleRepositoryInterface $roleRepository;
     private PaginationService $pagination;
+    private AuthVersionStoreInterface $authVersions;
 
-    public function __construct(RoleRepositoryInterface $roleRepository, PaginationService $pagination)
+    public function __construct(RoleRepositoryInterface $roleRepository, PaginationService $pagination, AuthVersionStoreInterface $authVersions)
     {
         $this->roleRepository = $roleRepository;
         $this->pagination = $pagination;
+        $this->authVersions = $authVersions;
     }
 
     /**
@@ -73,7 +78,13 @@ class RoleService
 
     public function deleteRole(int $id): bool
     {
-        return $this->roleRepository->delete($id);
+        $result = $this->roleRepository->delete($id);
+        
+        if($result) {
+            $this->authVersions->bump("role_{$id}");
+        }
+        
+        return $result;
     }
 
     private function countRoles(): ?int

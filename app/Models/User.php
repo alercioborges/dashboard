@@ -3,19 +3,24 @@
 namespace App\Models;
 
 use App\Core\Model;
+
 use App\Services\QueryBuilderService;
-use App\Interfaces\UserRepositoryInterface;
 use App\Services\PasswordService;
+use APP\Services\TokenService;
+
+use App\Interfaces\UserRepositoryInterface;
 
 class User extends Model implements UserRepositoryInterface
 {
     protected string $table = 'tbl_users';
     private PasswordService $passwordService;
+    private TokenService $token;
 
-    public function __construct(QueryBuilderService $queryBuilder, PasswordService $passwordService)
+    public function __construct(QueryBuilderService $queryBuilder, PasswordService $passwordService, TokenService $token)
     {
         parent::__construct($queryBuilder);
         $this->passwordService = $passwordService;
+        $this->token = $token;
     }
 
     /**
@@ -33,6 +38,8 @@ class User extends Model implements UserRepositoryInterface
                 "m.firstname",
                 "m.lastname",
                 "m.email",
+                "m.is_active",
+                "m.role_id",
                 "r.name AS role",
                 "m.created_at"
             ],
@@ -267,7 +274,7 @@ class User extends Model implements UserRepositoryInterface
         $result = $this->queryBuilder->update(
             $this->table,
             [
-                'email'     => $user['email'] . '-(del)',
+                'email'     => $user['email'] . '_' . $this->token->suffixGenerate(),
                 'is_active' => 0
             ],
             ['id' => $id]

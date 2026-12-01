@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Interfaces\ForgotPasswordServiceInterface;
 use App\Interfaces\UserRepositoryInterface;
+use App\Interfaces\AuthVersionStoreInterface;
+
 use App\Services\MailerService;
 use App\Services\TokenService;
 
@@ -15,17 +17,20 @@ class ForgotPasswordService implements ForgotPasswordServiceInterface
     private MailerService $mailer;
     private LoggerInterface $logger;
     private TokenService $tokenService;
+    private AuthVersionStoreInterface $authVersions;
 
     public function __construct(
         UserRepositoryInterface $userRepository,
         MailerService $mailer,
         LoggerInterface $logger,
-        TokenService $tokenService
+        TokenService $tokenService,
+        AuthVersionStoreInterface $authVersions
     ) {
         $this->userRepository = $userRepository;
         $this->mailer = $mailer;
         $this->logger = $logger;
         $this->tokenService = $tokenService;
+        $this->authVersions = $authVersions;
     }
 
 
@@ -101,7 +106,13 @@ class ForgotPasswordService implements ForgotPasswordServiceInterface
 
     public function resetPassword(int $forgotId, int $userId, string $password): bool
     {
-        return $this->userRepository->updatePassword($forgotId, $userId, $password);
+        $result = $this->userRepository->updatePassword($forgotId, $userId, $password);
+
+        if ($result) {
+            $this->authVersions->bump("revoke_user_{$userId}");
+        }
+
+        return $result;
     }
 
     public function deleteToken()

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use App\Interfaces\AuthVersionStoreInterface;
 use App\Interfaces\PermissionRepositoryInterface;
 use App\Interfaces\RememberMeRepositoryInterface;
 use App\Interfaces\UserRepositoryInterface;
@@ -23,6 +24,7 @@ class AuthServiceTest extends TestCase
     private TokenService&MockObject $tokenService;
     private CookieService&MockObject $cookieService;
     private PasswordService&MockObject $passwordService;
+    private AuthVersionStoreInterface&MockObject $versions;
     private AuthService $authService;
 
     protected function setUp(): void
@@ -33,6 +35,7 @@ class AuthServiceTest extends TestCase
         $this->tokenService = $this->createMock(TokenService::class);
         $this->cookieService = $this->createMock(CookieService::class);
         $this->passwordService = $this->createMock(PasswordService::class);
+        $this->versions = $this->createMock(AuthVersionStoreInterface::class);
 
         $this->authService = new AuthService(
             $this->userRepository,
@@ -40,7 +43,8 @@ class AuthServiceTest extends TestCase
             $this->permissionRepository,
             $this->tokenService,
             $this->cookieService,
-            $this->passwordService
+            $this->passwordService,
+            $this->versions
         );
 
         $_SESSION = [];
@@ -141,9 +145,66 @@ class AuthServiceTest extends TestCase
 
     public function testIsAuthenticatedReturnsTrueWithValidSession(): void
     {
-        $_SESSION['user'] = ['id' => 1, 'logged' => true];
+        $_SESSION['user'] = ['id' => 1, 'logged' => true, 'checked_at' => time()];
 
         $this->assertTrue($this->authService->isAuthenticated());
+    }
+
+    public function testStaleSessionRefreshesRoleWithoutLoggingOut(): void
+    {
+        $_SESSION['user'] = [
+            'id'          => 1,
+            'logged'      => true,
+            'role_id'     => 2,
+            'checked_at'  => time(),
+            'v_user'      => 10,
+            'v_role'      => 0,
+            'permissions' => ['users.view'],
+        ];
+
+        $this->versions->method('get')->willReturnCallback(
+            fn(string $key): int => $key === 'user_1' ? 11 : 0
+        );
+
+        $this->userRepository->expects($this->once())->method('findById')->with(1)->willReturn([
+            'id'        => 1,
+            'firstname' => 'Ana',
+            'lastname'  => 'Silva',
+            'email'     => 'ana@example.com',
+            'is_active' => 1,
+            'role_id'   => 3,
+            'role'      => 'editor',
+            'created_at' => '2026-01-01',
+        ]);
+
+        $this->assertTrue($this->authService->isAuthenticated());
+        $this->assertSame(3, $_SESSION['user']['role_id']);
+        $this->assertSame(11, $_SESSION['user']['v_user']);
+        $this->assertArrayNotHasKey('permissions', $_SESSION['user']);
+    }
+
+    public function testStaleSessionLogsOutInactiveUser(): void
+    {
+        $_SESSION['user'] = [
+            'id'         => 1,
+            'logged'     => true,
+            'role_id'    => 2,
+            'checked_at' => time(),
+            'v_user'     => 10,
+        ];
+
+        $this->versions->method('get')->willReturnCallback(
+            fn(string $key): int => $key === 'user_1' ? 11 : 0
+        );
+
+        $this->userRepository->method('findById')->willReturn([
+            'id'        => 1,
+            'is_active' => 0,
+            'role_id'   => 2,
+        ]);
+
+        $this->assertFalse($this->authService->isAuthenticated());
+        $this->assertArrayNotHasKey('user', $_SESSION);
     }
 
     public function testIsAuthenticatedReturnsFalseWhenLoggedFlagMissing(): void

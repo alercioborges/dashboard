@@ -60,7 +60,8 @@ return [
     RoleService::class =>
     fn(ContainerInterface $c) => new RoleService(
         $c->get(RoleRepositoryInterface::class),
-        $c->get(PaginationService::class)
+        $c->get(PaginationService::class),
+        $c->get(AuthVersionStoreInterface::class)
     ),
 
     TokenService::class => function (): TokenService {
@@ -86,7 +87,8 @@ return [
         $c->get(UserRepositoryInterface::class),
         $c->get(MailerService::class),
         $c->get(LoggerInterface::class),
-        $c->get(TokenService::class)
+        $c->get(TokenService::class),
+        $c->get(AuthVersionStoreInterface::class)
     ),
 
     PasswordService::class =>

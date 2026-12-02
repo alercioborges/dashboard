@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use App\Interfaces\AuthVersionStoreInterface;
 use App\Interfaces\UserRepositoryInterface;
 use App\Services\ForgotPasswordService;
 use App\Services\MailerService;
@@ -51,7 +52,8 @@ final class ForgotPasswordServiceTest extends TestCase
             $repository ?? $this->createStub(UserRepositoryInterface::class),
             $mailer ?? $this->createStub(MailerService::class),
             $logger ?? $this->createStub(LoggerInterface::class),
-            $tokenService
+            $tokenService,
+            $this->createStub(AuthVersionStoreInterface::class)
         );
     }
 

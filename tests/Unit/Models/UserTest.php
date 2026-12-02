@@ -5,6 +5,7 @@ namespace Tests\Unit\Models;
 use App\Models\User;
 use App\Services\PasswordService;
 use App\Services\QueryBuilderService;
+use App\Services\TokenService;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
@@ -28,7 +29,11 @@ class UserTest extends TestCase
             )
             ->willReturn([]);
 
-        $user = new User($queryBuilder, $this->createMock(PasswordService::class));
+        $user = new User(
+            $queryBuilder,
+            $this->createMock(PasswordService::class),
+            $this->createMock(TokenService::class)
+        );
 
         $this->assertNull($user->findById(1));
     }

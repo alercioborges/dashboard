@@ -39,15 +39,10 @@ abstract class Sanitize
 		}
 
 		if (is_string($value)) {
-			$value = htmlspecialchars(
-				trim($value),
-				ENT_QUOTES | ENT_SUBSTITUTE,
-				'UTF-8'
-			);
+			// Apenas normaliza a entrada. O escape acontece na saída (Twig).
+			$value = trim($value);
 
-			$value = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $value);
-
-			return $value;
+			return preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $value);
 		}
 
 		return $value;

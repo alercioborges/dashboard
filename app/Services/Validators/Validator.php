@@ -3,15 +3,9 @@
 namespace App\Services\Validators;
 
 use App\Services\Validators\Validation;
-use Psr\Container\ContainerInterface;
 
 class Validator extends Validation
 {
-    public function __construct(ContainerInterface $container)
-    {
-        parent::__construct($container);
-    }
-
     public function validate(array $rules): array
     {
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {

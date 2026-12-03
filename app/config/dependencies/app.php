@@ -9,8 +9,8 @@ return [
     // -------------------------------------------------------
 
     'appConfig'  => loader('/app/config/app.php'),
-    'dbConfig'   => loader('/app/config/database.php'),
-    'smtpConfig' => loader('/app/config/smtp.php'),
+    'dbConfig'   => fn() => loader('/app/config/database.php'),
+    'smtpConfig' => fn() => loader('/app/config/smtp.php'),
 
     /**
      * PSR-7 Response Factory (REQUIRED FOR CLI)

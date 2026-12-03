@@ -15,7 +15,7 @@ storage/cache/*
 !storage/cache/.gitkeep
 storage/localcache/*
 !storage/localcache/.gitkeep
-storage/log/*
+storage/logs/*
 !storage/log/.gitkeep
 
 #phpunit cache file

@@ -124,26 +124,6 @@ return [
         };
     },
 
-    /**
-     * Register middleware into Slim application (WEB CONTEXT ONLY)
-     */
-    'http.middlewares' => function (ContainerInterface $c): callable {
-
-        return function (App $app) use ($c) {
-
-            // Body parsing
-            $app->addBodyParsingMiddleware();
-
-            // Method override
-            $app->add(new Slim\Middleware\MethodOverrideMiddleware());
-
-            // Global Authentication middleware
-            $app->add($c->get(AuthMiddleware::class));
-
-            return $app;
-        };
-    },
-
     RequestContextMiddleware::class => function (ContainerInterface $c): RequestContextMiddleware {
         return new RequestContextMiddleware(
             $c->get(RequestContext::class)

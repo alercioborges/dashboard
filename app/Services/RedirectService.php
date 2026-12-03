@@ -7,13 +7,6 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 
 class RedirectService
 {
-    private Response $response;
-
-    public function __construct(Response $response)
-    {
-        $this->response = $response;
-    }
-
     public static function redirect(string $target, int $status): Response
     {
         return (new Response)

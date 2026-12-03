@@ -1,10 +1,10 @@
 <?php
 
-use App\Services\RememberMeService;
+use App\Models\RememberMe;
 
 $container = require __DIR__ . '/bootstrap.php';
 
-$rememberMeService = $container->get(RememberMeService::class);
-$rememberMeService->deleteRememberMe();
+$rememberMe = $container->get(RememberMe::class);
+$rememberMe->deleteExpiredToken();
 
 echo "Expired tokens successfully removed.\n";

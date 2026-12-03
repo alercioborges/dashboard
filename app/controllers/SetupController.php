@@ -12,7 +12,6 @@ use App\Core\Controller;
 use App\Services\UserService;
 use App\Services\Validators\Validator;
 use App\Services\AuthService;
-use App\Services\SetupService;
 
 
 class SetupController extends Controller

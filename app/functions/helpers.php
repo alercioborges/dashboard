@@ -14,19 +14,19 @@ function path(): string
     return dirname($vendorDir);
 }
 
-function flash(string $index, string $message): string
+function flash(string $index, array $flash): array
 {
-    return \App\Services\FlashMessageService::add($index, $message);
+    return \App\Services\FlashMessageService::add($index, $flash['type'], $flash['message']);
 }
 
-function error(string $message): string
+function error(string $message): array
 {
-    return '<div class="alert alert-danger" role="alert"><strong>' . htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong></div>';
+    return ['type' => 'error', 'message' => $message];
 }
 
-function success(string $message): string
+function success(string $message): array
 {
-    return '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>' . htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>';
+    return ['type' => 'success', 'message' => $message];
 }
 
 function getUrl(): string

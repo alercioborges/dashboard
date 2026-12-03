@@ -2,8 +2,6 @@
 
 use Psr\Container\ContainerInterface;
 
-use App\Models\Role;
-
 use App\Controllers\{
     UserController,
     RoleController,
@@ -42,7 +40,6 @@ return [
             $c->get(Twig::class),
             $c->get(UserService::class),
             $c->get(Validator::class),
-            $c->get(Role::class),
             $c->get(LoggerInterface::class)
         );
     },

@@ -11,21 +11,18 @@ use Psr\Log\LoggerInterface;
 use App\Core\Controller;
 use App\Services\UserService;
 use App\Services\Validators\Validator;
-use App\Models\Role;
 
 class UserController extends Controller
 {
     private UserService $userService;
     private Validator $validator;
-    private Role $role;
     private LoggerInterface $logger;
 
-    public function __construct(Twig $twig, UserService $userService, Validator $validator, Role $role, LoggerInterface $logger)
+    public function __construct(Twig $twig, UserService $userService, Validator $validator, LoggerInterface $logger)
     {
         parent::__construct($twig);
         $this->userService = $userService;
         $this->validator   = $validator;
-        $this->role        = $role;
         $this->logger      = $logger;
     }
 

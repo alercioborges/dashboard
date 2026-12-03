@@ -49,7 +49,9 @@ class ExtensionTwig extends AbstractExtension
 
     public function setMessage(string $field)
     {
-        return \App\Services\FlashMessageService::get($field);
+        $flash = \App\Services\FlashMessageService::get($field);
+
+        return $flash ? \App\Services\FlashMessageService::render($flash) : null;
     }
 
     public function isActiveRoute(string $routeName): bool
